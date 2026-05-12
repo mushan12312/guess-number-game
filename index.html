@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猜数字游戏 - 1~100</title>
+<style>
+  /* ========== 霓虹配色主题 ========== */
+  :root {
+    --neon: #0fa;
+    --neon-rgb: 0, 255, 170;
+  }
+
+  body.theme-green  { --neon: #0fa; --neon-rgb: 0, 255, 170; }
+  body.theme-purple { --neon: #e040fb; --neon-rgb: 224, 64, 251; }
+  body.theme-blue   { --neon: #4dc9f6; --neon-rgb: 77, 201, 246; }
+  body.theme-gold   { --neon: #ffd700; --neon-rgb: 255, 215, 0; }
+
+  /* ========== 暗黑基底 ========== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #0a0a0a;
+    background-image:
+      linear-gradient(rgba(var(--neon-rgb), 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(var(--neon-rgb), 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    padding: 20px;
+  }
+
+  /* ========== 主容器 ========== */
+  .container {
+    width: 500px;
+    max-width: 100%;
+    background: #111;
+    border: 1px solid rgba(var(--neon-rgb), 0.25);
+    border-radius: 20px;
+    padding: 35px 30px 28px;
+    box-shadow:
+      0 0 30px rgba(var(--neon-rgb), 0.08),
+      inset 0 1px 0 rgba(255,255,255,0.03);
+    position: relative;
+    transition: border-color 0.4s, box-shadow 0.4s;
+  }
+
+  /* ========== 霓虹灯标题 ========== */
+  .title {
+    text-align: center;
+    margin-bottom: 10px;
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: #fff;
+    text-shadow:
+      0 0 7px #fff,
+      0 0 10px #fff,
+      0 0 21px var(--neon),
+      0 0 42px var(--neon),
+      0 0 82px var(--neon),
+      0 0 92px var(--neon);
+    animation: flicker 2s infinite alternate;
+    user-select: none;
+    transition: text-shadow 0.4s;
+  }
+
+  @keyframes flicker {
+    0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+      text-shadow:
+        0 0 7px #fff,
+        0 0 10px #fff,
+        0 0 21px var(--neon),
+        0 0 42px var(--neon),
+        0 0 82px var(--neon),
+        0 0 92px var(--neon);
+    }
+    20%, 24%, 55% {
+      text-shadow:
+        0 0 4px #fff,
+        0 0 7px #fff,
+        0 0 13px var(--neon),
+        0 0 25px var(--neon),
+        0 0 50px var(--neon);
+    }
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 16px;
+    color: rgba(var(--neon-rgb), 0.6);
+    letter-spacing: 8px;
+    margin-bottom: 26px;
+    user-select: none;
+    transition: color 0.4s;
+  }
+
+  /* ========== 输入区 ========== */
+  .input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .input-box {
+    flex: 1;
+    padding: 14px 18px;
+    font-size: 20px;
+    border: 2px solid rgba(var(--neon-rgb), 0.35);
+    border-radius: 12px;
+    background: #1a1a1a;
+    color: var(--neon);
+    outline: none;
+    transition: all 0.3s;
+    text-align: center;
+    font-weight: bold;
+    letter-spacing: 4px;
+  }
+
+  .input-box:focus {
+    border-color: var(--neon);
+    box-shadow: 0 0 20px rgba(var(--neon-rgb), 0.2), inset 0 0 10px rgba(var(--neon-rgb), 0.05);
+  }
+
+  .input-box:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn {
+    padding: 14px 28px;
+    font-size: 18px;
+    font-weight: bold;
+    border: 2px solid var(--neon);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--neon);
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: var(--neon);
+    color: #000;
+    box-shadow: 0 0 30px rgba(var(--neon-rgb), 0.45);
+  }
+
+  .btn:active { transform: scale(0.96); }
+
+  /* ========== 提示消息区 ========== */
+  .hint-box {
+    text-align: center;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    background: #1a1a1a;
+    border: 1px solid rgba(var(--neon-rgb), 0.1);
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+
+  .hint-text {
+    font-size: 15px;
+    color: #ccc;
+    line-height: 1.6;
+  }
+
+  .hint-text.high { color: #ff6b6b; text-shadow: 0 0 10px rgba(255,107,107,0.3); }
+  .hint-text.low  { color: #ffd93d; text-shadow: 0 0 10px rgba(255,217,61,0.3); }
+  .hint-text.win {
+    color: var(--neon);
+    text-shadow: 0 0 20px rgba(var(--neon-rgb), 0.5);
+    font-size: 20px;
+    font-weight: bold;
+  }
+
+  /* ========== 统计栏 ========== */
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-bottom: 18px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #1a1a1a;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .stat-item { text-align: center; }
+  .stat-num {
+    font-size: 28px; font-weight: bold;
+    color: var(--neon);
+    text-shadow: 0 0 10px rgba(var(--neon-rgb), 0.3);
+  }
+  .stat-label { font-size: 12px; color: #666; margin-top: 2px; }
+
+  /* ========== 历史列表 ========== */
+  .history-section { margin-bottom: 18px; }
+  .history-title {
+    font-size: 13px; color: #555; letter-spacing: 4px;
+    margin-bottom: 8px; text-align: center;
+  }
+
+  .history-list {
+    max-height: 150px; overflow-y: auto;
+    border-radius: 12px; background: #1a1a1a;
+    border: 1px solid rgba(255,255,255,0.06); padding: 8px 0;
+  }
+
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+  .history-item {
+    display: flex; align-items: center;
+    padding: 8px 16px; font-size: 14px; color: #888; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .history-item .num { font-weight: bold; color: var(--neon); min-width: 30px; }
+  .history-item .arrow { color: #555; }
+  .history-item .result { flex: 1; }
+  .history-item .result.too-high { color: #ff6b6b; }
+  .history-item .result.too-low  { color: #ffd93d; }
+  .history-item .result.correct  { color: var(--neon); }
+
+  .history-empty { text-align: center; padding: 20px; color: #444; font-size: 14px; }
+
+  /* ========== 设置区 ========== */
+  .settings {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin-bottom: 14px; justify-content: center;
+  }
+
+  .select-label { font-size: 12px; color: #666; white-space: nowrap; user-select: none; }
+
+  .neon-select {
+    padding: 7px 10px; font-size: 12px;
+    border: 1px solid rgba(var(--neon-rgb), 0.25);
+    border-radius: 8px; background: #1a1a1a; color: #aaa;
+    outline: none; cursor: pointer; transition: border-color 0.3s;
+  }
+
+  .neon-select:focus { border-color: var(--neon); }
+  .neon-select option { background: #1a1a1a; color: #aaa; }
+
+  .tone-badge {
+    display: inline-block;
+    padding: 4px 10px; font-size: 11px; border-radius: 10px;
+    color: var(--neon); border: 1px solid rgba(var(--neon-rgb), 0.3);
+    letter-spacing: 1px; user-select: none; white-space: nowrap;
+  }
+
+  .reset-btn {
+    width: 100%; padding: 12px; font-size: 14px;
+    border: 1px solid rgba(255,107,107,0.3); border-radius: 12px;
+    background: transparent; color: #ff6b6b; cursor: pointer;
+    transition: all 0.3s; letter-spacing: 2px;
+  }
+
+  .reset-btn:hover {
+    background: rgba(255,107,107,0.1);
+    box-shadow: 0 0 20px rgba(255,107,107,0.2);
+  }
+
+  /* ========== 表情包弹窗 ========== */
+  .popup {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: #1a1a1a;
+    border: 2px solid var(--neon);
+    border-radius: 20px; padding: 28px 38px; text-align: center;
+    z-index: 100; box-shadow: 0 0 60px rgba(var(--neon-rgb), 0.25);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    pointer-events: none; max-width: 90vw;
+  }
+
+  .popup.show { transform: translate(-50%, -50%) scale(1); }
+
+  .popup .popup-ai-name {
+    font-size: 12px; color: var(--neon); margin-bottom: 6px; letter-spacing: 2px;
+  }
+
+  .popup .emoji {
+    font-size: 56px; display: block; margin-bottom: 10px;
+    animation: bounce 0.6s ease infinite alternate;
+  }
+
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-10px); }
+  }
+
+  .popup .msg { font-size: 15px; color: #ccc; font-weight: bold; line-height: 1.5; }
+
+  /* 弹窗遮罩 */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    z-index: 99; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .overlay.show { opacity: 1; }
+
+  /* ========== 粒子效果 ========== */
+  .particle {
+    position: fixed; font-size: 24px; pointer-events: none; z-index: 101;
+    animation: particleFly 1.5s ease-out forwards;
+  }
+
+  @keyframes particleFly {
+    0%   { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(360deg); }
+  }
+
+  /* ========== 响应式 ========== */
+  @media (max-width: 500px) {
+    .container { padding: 22px 14px 18px; }
+    .title { font-size: 30px; letter-spacing: 3px; }
+    .input-box { font-size: 18px; padding: 12px 14px; }
+    .btn { padding: 12px 16px; font-size: 15px; }
+    .popup { padding: 20px 26px; }
+    .popup .emoji { font-size: 44px; }
+  }
+</style>
+</head>
+<body class="theme-green">
+
+<!-- 遮罩层 -->
+<div class="overlay" id="overlay"></div>
+
+<!-- 表情包弹窗 -->
+<div class="popup" id="popup">
+  <div class="popup-ai-name" id="popupAiName">— 彬彬 —</div>
+  <span class="emoji" id="popupEmoji"></span>
+  <span class="msg" id="popupMsg"></span>
+</div>
+
+<!-- 主容器 -->
+<div class="container">
+  <div class="title">猜数字</div>
+  <div class="subtitle">1 - 1 0 0</div>
+
+  <!-- 输入区 -->
+  <div class="input-row">
+    <input type="number" class="input-box" id="guessInput" placeholder="?" min="1" max="100" autofocus>
+    <button class="btn" id="submitBtn">猜 !</button>
+  </div>
+
+  <!-- 提示消息 -->
+  <div class="hint-box">
+    <span class="hint-text" id="hintText">输入一个 1~100 的数字，开始游戏吧！</span>
+  </div>
+
+  <!-- 统计 -->
+  <div class="stats">
+    <div class="stat-item">
+      <div class="stat-num" id="guessCount">0</div>
+      <div class="stat-label">已猜次数</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="bestScore">-</div>
+      <div class="stat-label">最佳记录</div>
+    </div>
+  </div>
+
+  <!-- 猜测历史 -->
+  <div class="history-section">
+    <div class="history-title">猜 测 历 史</div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">还没有猜过，开始吧！</div>
+    </div>
+  </div>
+
+  <!-- 设置区 -->
+  <div class="settings">
+    <span class="select-label">霓虹配色</span>
+    <select class="neon-select" id="themeSelect">
+      <option value="green">青绿</option>
+      <option value="purple">紫红</option>
+      <option value="blue">冰蓝</option>
+      <option value="gold">金色</option>
+    </select>
+    <span class="select-label">彬彬语气</span>
+    <select class="neon-select" id="toneSelect">
+      <option value="roast">毒舌吐槽</option>
+      <option value="gentle">温柔鼓励</option>
+      <option value="cold">高冷学霸</option>
+      <option value="drama">戏精夸张</option>
+    </select>
+  </div>
+
+  <!-- 重开按钮 -->
+  <button class="reset-btn" id="resetBtn">重开一局</button>
+</div>
+
+<script>
+(function() {
+  // ============ DOM 引用 ============
+  var guessInput   = document.getElementById('guessInput');
+  var submitBtn    = document.getElementById('submitBtn');
+  var hintText     = document.getElementById('hintText');
+  var guessCountEl = document.getElementById('guessCount');
+  var bestScoreEl  = document.getElementById('bestScore');
+  var historyList  = document.getElementById('historyList');
+  var resetBtn     = document.getElementById('resetBtn');
+  var themeSelect  = document.getElementById('themeSelect');
+  var toneSelect   = document.getElementById('toneSelect');
+  var popup        = document.getElementById('popup');
+  var overlay      = document.getElementById('overlay');
+  var popupEmoji   = document.getElementById('popupEmoji');
+  var popupMsg     = document.getElementById('popupMsg');
+  var popupAiName  = document.getElementById('popupAiName');
+
+  // ============ 游戏状态 ============
+  var target = randomNumber();
+  var guesses = [];
+  var gameOver = false;
+  var bestScore = loadBestScore();
+  var currentTheme = loadTheme();
+  var currentTone = loadTone();
+
+  bestScoreEl.textContent = bestScore > 0 ? bestScore : '-';
+  applyTheme(currentTheme);
+  themeSelect.value = currentTheme;
+  toneSelect.value = currentTone;
+
+  // ============ 工具函数 ============
+  function randomNumber() {
+    return Math.floor(Math.random() * 100) + 1;
+  }
+
+  function loadBestScore() {
+    try { return parseInt(localStorage.getItem('guessGameBest')) || 0; } catch(e) { return 0; }
+  }
+
+  function saveBestScore(score) {
+    bestScore = score;
+    bestScoreEl.textContent = score > 0 ? score : '-';
+    try { localStorage.setItem('guessGameBest', score); } catch(e) {}
+  }
+
+  function loadTheme() {
+    try { return localStorage.getItem('guessGameTheme') || 'green'; } catch(e) { return 'green'; }
+  }
+
+  function saveTheme(theme) {
+    try { localStorage.setItem('guessGameTheme', theme); } catch(e) {}
+  }
+
+  function loadTone() {
+    try { return localStorage.getItem('guessGameTone') || 'roast'; } catch(e) { return 'roast'; }
+  }
+
+  function saveTone(tone) {
+    try { localStorage.setItem('guessGameTone', tone); } catch(e) {}
+  }
+
+  function applyTheme(theme) {
+    document.body.className = 'theme-' + theme;
+    currentTheme = theme;
+    saveTheme(theme);
+  }
+
+  function randomPick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  // ============ 彬彬语录库 ============
+  var quotes = {
+    roast: {
+      high: [
+        "大得离谱！你是用脚趾头在猜吗？😂",
+        "你这是猜数字还是报房价呢？往小走！",
+        "你这数字大得跟我的血压一样离谱",
+        "彬彬翻了白眼：太大了啦！",
+        "兄弟冷静，数字没你想象的那么大",
+        "往小猜！你这直觉跟中彩票似的——反着来",
+        "这数字要是再大点就飞出宇宙了",
+        "彬彬扶额：我说大了，你是听不懂还是装不懂",
+        "太大了！你是不是偷偷往上加了个0",
+        "你猜数字的风格就是：莽！收一收",
+        "大了大了，你再这么猜下去我要叫救护车了",
+        "你的手感比钢筋还直，往下弯一点",
+        "彬彬叹气：大了，你该不会是在闭着眼瞎按吧？",
+        "大了！你这一猜，数字直接社死了",
+        "往小猜往小猜，说三遍了，你倒是改啊",
+        "彬彬无语：你是我带过最头铁的玩家"
+      ],
+      low: [
+        "小了！你是有多瞧不起这个数字？",
+        "再大点！你当这是在猜蚂蚁呢？",
+        "彬彬眯眼：你这胆子比芝麻还小",
+        "小了兄弟，把格局打开！",
+        "你是不是从小到大都这么保守？",
+        "彬彬吐槽：数字听了都觉得自己被低估了",
+        "喂！往上提一提，别这么抠门",
+        "小了小了，你这叫猜数字吗？这叫试探",
+        "彬彬无语：你要是再猜小一度我就罢工",
+        "大胆一点！数字又不会咬你",
+        "你猜得也太保守了，胆子放大！",
+        "小了！你敢不敢往大了猜一次？",
+        "彬彬摇头：格局小了，数字也小了",
+        "往大猜往大猜，数字在等你追上它",
+        "这也太小了，你是不是舍不得猜大的？",
+        "彬彬：你就不能豪横一点吗？往大！",
+        "小了！你这心态太佛系了，冲一冲",
+        "彬彬拍拍你：勇敢一点，往大猜！"
+      ],
+      win: [
+        "终于猜对了！彬彬都准备下班了 🎉",
+        "恭喜！虽然过程看得我血压飙升",
+        "厉害啊！是蒙的还是真有实力？",
+        "可以可以，彬彬收回之前的嘲讽",
+        "猜对了！你的智商终于在线了一次",
+        "太棒了！彬彬流下了欣慰的泪水 😭",
+        "对了！数据显示你有1%天赋+99%运气",
+        "恭喜猜对！这把你运气属实不错",
+        "彬彬鼓掌：还行，不算太笨 👏",
+        "终于！彬彬的吐槽可以收工了",
+        "猜对了！你值得一朵小红花 🌸",
+        "漂亮！看来彬彬的话疗起了作用",
+        "彬彬认输：行吧，这把算你赢",
+        "对了！是不是偷偷看了答案？开玩笑的",
+        "哟，居然猜对了，彬彬刮目相看"
+      ]
+    },
+    gentle: {
+      high: [
+        "比答案大了一点点哦~ 往下试试看 (｡･ω･｡)",
+        "稍微大啦，不过没关系！调整一下就好~",
+        "数字比你想象的要小一些呢，再试试吧 💚",
+        "差一点点就接近了！往下减一点点~",
+        "有点高了哦，不过你已经很棒了！继续加油~",
+        "往小一点猜，你离答案越来越近了呢 ✨",
+        "稍微大啦，没关系的，慢慢来~",
+        "别灰心！只是稍微大了点，调整一下就好",
+        "已经缩小范围了！往下走走看~ 🌸",
+        "大了大了，但这也是宝贵的经验呢",
+        "你很接近了！再往小一点就对了",
+        "彬彬觉得你已经进步很多了，往下试试吧 💪",
+        "虽然大了点，但你在正确的方向上呢",
+        "加油！这次往小猜一点，你行的！",
+        "彬彬相信你！往下调整一下就能找到答案呢",
+        "没事没事，大了而已，调整一下下就好~"
+      ],
+      low: [
+        "比答案小了一点点呢，往大试试看~ (｡･ω･｡)",
+        "稍微小啦，往上加一点就好~ 你行的！",
+        "需要再大一点点！你已经很接近了呢 ✨",
+        "小了小了，但是你的直觉不错哦！继续~",
+        "数字在等你往上追呢，加油加油 💪",
+        "稍微小了一点，调整一下马上就能找到！",
+        "往上走走看~ 彬彬觉得你快猜到了",
+        "小了不要紧！每次尝试都在缩小范围呢",
+        "彬彬给你打气：往上加一点，冲冲冲！🌟",
+        "你很厉害哦，已经排除那么多数字了，往上试试~",
+        "小了一点点，勇敢往上猜！",
+        "加油加油！答案在更大的方向等你",
+        "需要更大一点的数字呢，你离胜利不远了",
+        "彬彬举牌应援：往大猜！📣",
+        "虽然这次小了，但你一直在进步！往上冲"
+      ],
+      win: [
+        "恭喜你猜对啦！彬彬为你感到骄傲 🎉💚",
+        "你做到了！太厉害了 (｡>ω<｡) ✨",
+        "太棒了！你的坚持有了回报 🌟",
+        "哇！猜对了！彬彬给你一个大大的拥抱 🤗",
+        "恭喜恭喜！你就是猜数字小天才 🎊",
+        "对啦！彬彬就知道你可以的！",
+        "好厉害！这一刻属于你 🥳💫",
+        "猜对了！彬彬流下了感动的泪水 😭💚",
+        "太优秀了！你的推理能力一级棒！",
+        "恭喜！这绝对是你实力的体现~",
+        "对了对了！你是彬彬最喜欢的选手 🌸",
+        "胜利！每一份努力都值得被看见 ✨",
+        "猜对啦！来击个掌 🙌 太厉害了！",
+        "恭喜！彬彬给你打满分 💯",
+        "你成功了！尽情享受胜利的喜悦吧 🎉"
+      ]
+    },
+    cold: {
+      high: [
+        "数据偏离度+47%，建议向下修正。",
+        "根据概率分布，猜测值高于期望值，请下调。",
+        "偏差过大，降低输入值是更优策略。",
+        "彬彬分析：样本偏大，可靠性不足，建议减小。",
+        "你的猜测在97%置信区间之外，大了。",
+        "直观判断不可靠，当前值显然偏大，请修正。",
+        "统计学告诉我们：往下猜的成功率更高。",
+        "大了。建议参考二分查找策略。",
+        "数值溢出目标范围上限，下调。",
+        "彬彬计算中…大了，概率为99.7%。",
+        "你的输入超过最优解，请执行减法操作。",
+        "偏大。收敛速度有待提升。",
+        "基于贝叶斯推断，下一次应向下调整。",
+        "大了。理性分析表明缩小范围更高效。",
+        "彬彬检测到系统性高估偏差，请修正。",
+        "你的猜测策略需要优化，当前值偏大。"
+      ],
+      low: [
+        "数据偏离度-38%，建议向上修正。",
+        "根据概率分布，猜测值低于期望值，请上调。",
+        "偏差在可接受范围，但仍需增大输入。",
+        "彬彬分析：样本偏小，建议增加数值。",
+        "你的猜测低于95%置信区间下限，小了。",
+        "小了。从信息论角度，往上猜是最优解。",
+        "数学模型显示：当前值偏低，请向上调整。",
+        "彬彬计算完毕…小了，建议输入更大数值。",
+        "数值低于目标范围，建议执行加法运算。",
+        "偏小。你的搜索策略偏保守，建议激进一些。",
+        "基于历史数据，建议向上修正约10个单位。",
+        "小了。收敛路径需要向上推进。",
+        "彬彬提醒：二分法效率最高，当前需往上取中点。",
+        "小了。你的探索步长有待加大。",
+        "量化分析结果：偏小，置信度92%。"
+      ],
+      win: [
+        "精确命中，你的算法最终收敛于目标值。",
+        "搜索完毕，结果为最优解，恭喜。",
+        "彬彬评估：准确率100%，此次表现合格。",
+        "目标值已锁定，你的二分搜索用时优于平均。",
+        "不错，统计学上这是一次低概率事件（1%）。",
+        "经评估，你的猜测策略最终有效。",
+        "命中。彬彬给予学术性认可。",
+        "精确匹配，你的推理链路最终正确。",
+        "收敛成功，目标值与预测值完全吻合。",
+        "恭喜，数据证实你的最终猜测无误。",
+        "分析报告：准确命中，效率评分B+。",
+        "彬彬认可：此次猜测具有统计显著性。",
+        "目标达成，你的搜索路径值得记录。",
+        "解出正确答案，彬彬同意结束本轮迭代。",
+        "命中率100%，本轮推理测试通过。"
+      ]
+    },
+    drama: {
+      high: [
+        "天——哪——！太大了！！你是想把数字炸出银河系吗？！🌍💥",
+        "啊！！！太大了！！！彬彬的心脏受不了了！！！往下！！！",
+        "救命！！！这个数字大到我无法呼吸！！！快往下调！！！",
+        "妈妈咪呀！！！太大了啦！！！彬彬要昏古七了！！！",
+        "你给我往——下——猜！！！这数字大到离谱的程度了啊啊啊！！！",
+        "轰隆！！！太大了！！！仿佛世界末日般的巨大！！！",
+        "彬彬暴风哭泣：太大了！！！我跪下来求你往下猜！！！😭",
+        "啊啊啊啊啊啊！！！不是这个！！！太大了！！！重来！！！",
+        "警报！警报！数字过大！彬彬上演《泰坦尼克号》式尖叫！🚢",
+        "天啊！！！你这一猜大出了天际线！！！快收回来！！！",
+        "噗——（彬彬吐血）太大了……壮士请往下猜……",
+        "快住手！！！这数字大得地震局都要发预警了！！！",
+        "轰！！！大了！彬彬在数字的阴影下瑟瑟发抖！！！",
+        "苍天啊！！！太大了吧！！！1到100你是打算全猜一遍吗？！",
+        "欧买尬！！！太大了！！！彬彬的表演型人格已崩溃！！！"
+      ],
+      low: [
+        "太——小——了——！！！数字君在角落里默默哭泣！！！往大猜！！！",
+        "啊！！！小得像个芝麻！！！彬彬看不下去了！！！冲啊！！！",
+        "救命！！！这数字太小了！！！你怎么比蚂蚁还小心翼翼？！",
+        "小了！！！你敢不敢再大一点！！！彬彬给你跪了！！！",
+        "呜哇哇哇！！！小宝宝都比你敢猜！！！往大冲啊！！！",
+        "什么？！才这么点大？！数字委屈得想离家出走！！",
+        "彬彬仰天长啸：太——小——了——！！！格局打开！！！",
+        "啊啊啊啊啊！！！小了！小了！小了！重要的事鬼叫三遍！！！",
+        "我的老天鹅啊！！！你这猜的数字比蚂蚁还小！！！往大冲！！！",
+        "小了！！！彬彬声嘶力竭：你就不能豪气万丈地猜一个大的吗？！",
+        "噗！（彬彬再次吐血）小了……你是来节约数字的吗……",
+        "太秀了！！！小到令人窒息！！！往上冲啊勇士！！！",
+        "OMG！！！你这胆子比芝麻粒还小！！！数字都替你着急！！！",
+        "小了！！！彬彬已经在地上打滚了！！！往大猜求你了！！！",
+        "警报！警报！严重偏小！彬彬正在上演《歌剧魅影》！！！"
+      ],
+      win: [
+        "哦——买——尬——！！！你猜对了！！！彬彬激动得原地转圈圈！！！🎉🎊",
+        "天哪！！！中了中了中了！！！这是一个历史性的时刻！！！🏆",
+        "啊啊啊啊啊！！！对了！！！彬彬感动到泪流成河！！！😭💚",
+        "奇迹降临！！！你——猜——对——了！！！全场起立鼓掌！！！👏",
+        "轰！！！恭喜！！！彬彬献上奥斯卡级别的祝贺表演！！！🎭",
+        "不可思议！！！你做到了！！！这是人类猜数字史上的里程碑！！！",
+        "妈妈！我见证了一个奇迹！！！彬彬声嘶力竭地为你欢呼！！！",
+        "太——棒——了——！！！彬彬已经激动到说不出话了！！！🎉",
+        "YES！！！YES！！！YES！！！彬彬像世界杯进球一样狂奔庆祝！！！",
+        "神啊！！！你猜对了！！！这是命运的相遇！！！🌠",
+        "哇塞塞！！！对了对了！！！彬彬为你燃放了一万颗烟花！！！🎆",
+        "刹——那——间——！！！你猜对了！！！宇宙都为之一亮！！！",
+        "维——克——托——瑞——！！！彬彬用歌剧腔喊出：你赢了！！！",
+        "泰裤辣！！！猜对了！！！彬彬流下了戏剧性的热泪！！！",
+        "哇！！！惊天大新闻！！！你猜对啦！！！号外号外！！！📰",
+        "炸裂！！！你的名字将载入猜数字史册！！！彬彬激动到缺氧！！！"
+      ]
+    }
+  };
+
+  // 获取当前语录
+  function getQuote(direction) {
+    var tone = currentTone;
+    if (!quotes[tone]) tone = 'roast';
+    var pool = quotes[tone][direction];
+    if (!pool || pool.length === 0) {
+      if (direction === 'high') return '彬彬：大了！往下猜！';
+      if (direction === 'low') return '彬彬：小了！往上猜！';
+      return '彬彬：猜对了！';
+    }
+    return randomPick(pool);
+  }
+
+  // ============ UI 更新 ============
+  function updateGuessCount() {
+    guessCountEl.textContent = guesses.length;
+  }
+
+  function updateHistory() {
+    if (guesses.length === 0) {
+      historyList.innerHTML = '<div class="history-empty">还没有猜过，开始吧！</div>';
+      return;
+    }
+
+    historyList.innerHTML = guesses.map(function(g, i) {
+      var cls = '', txt = '';
+      if (g.direction === 'high')      { cls = 'too-high'; txt = '大了！'; }
+      else if (g.direction === 'low')  { cls = 'too-low';  txt = '小了！'; }
+      else                             { cls = 'correct';  txt = '猜对了！'; }
+      return '<div class="history-item">' +
+        '<span style="color:#555;font-size:12px;">#' + (i + 1) + '</span>' +
+        '<span class="num">' + g.value + '</span>' +
+        '<span class="arrow">→</span>' +
+        '<span class="result ' + cls + '">' + txt + ' ' + (g.hint || '') + '</span>' +
+        '</div>';
+    }).reverse().join('');
+  }
+
+  function setHint(text, type) {
+    hintText.textContent = text;
+    hintText.className = 'hint-text';
+    if (type) hintText.classList.add(type);
+  }
+
+  // ============ 表情包弹窗 ============
+  var themeColors = {
+    green:  { hex: '#0fa',    rgb: '0, 255, 170' },
+    purple: { hex: '#e040fb', rgb: '224, 64, 251' },
+    blue:   { hex: '#4dc9f6', rgb: '77, 201, 246' },
+    gold:   { hex: '#ffd700', rgb: '255, 215, 0' }
+  };
+
+  function getNeonColor() {
+    var c = themeColors[currentTheme];
+    return c || themeColors.green;
+  }
+
+  function showPopup(emoji, msg, duration, isWin) {
+    popupEmoji.textContent = emoji;
+    popupMsg.textContent = msg;
+    popupAiName.style.display = 'block';
+
+    if (isWin) {
+      var nc = getNeonColor();
+      popup.style.borderColor = nc.hex;
+      popup.style.boxShadow = '0 0 60px rgba(' + nc.rgb + ', 0.45)';
+    } else {
+      popup.style.borderColor = '#ff6b6b';
+      popup.style.boxShadow = '0 0 60px rgba(255,107,107,0.35)';
+    }
+
+    overlay.classList.add('show');
+    popup.classList.add('show');
+
+    setTimeout(function() {
+      popup.classList.remove('show');
+      overlay.classList.remove('show');
+    }, duration || 2000);
+  }
+
+  // ============ 粒子撒花 ============
+  function spawnConfetti() {
+    var emojis = ['🎉', '🎊', '✨', '🌟', '💫', '🥳', '🎯', '💚', '💜', '💙', '💛'];
+    for (var i = 0; i < 24; i++) {
+      var p = document.createElement('span');
+      p.className = 'particle';
+      p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      p.style.left = (35 + Math.random() * 30) + '%';
+      p.style.top  = (28 + Math.random() * 24) + '%';
+      p.style.setProperty('--dx', (Math.random() - 0.5) * 350 + 'px');
+      p.style.setProperty('--dy', (Math.random() - 0.5) * 350 - 120 + 'px');
+      p.style.animationDuration = (1 + Math.random() * 2) + 's';
+      document.body.appendChild(p);
+      setTimeout(function() { p.remove(); }, 3000);
+    }
+  }
+
+  // ============ 游戏核心 ============
+  function makeGuess() {
+    if (gameOver) return;
+
+    var raw = guessInput.value.trim();
+    var value = parseInt(raw);
+
+    // 输入校验
+    if (isNaN(value)) {
+      setHint('彬彬：请输入一个有效的数字！', 'high');
+      shakeInput();
+      return;
+    }
+    if (value < 1 || value > 100) {
+      setHint('彬彬：喂！范围是 1~100，你输入 ' + value + ' 是几个意思？', 'high');
+      shakeInput();
+      return;
+    }
+
+    // 查重
+    for (var i = 0; i < guesses.length; i++) {
+      if (guesses[i].value === value) {
+        setHint('彬彬：你已经猜过 ' + value + ' 了！鱼的记忆吗？🐟', 'high');
+        shakeInput();
+        return;
+      }
+    }
+
+    // 判断结果
+    var direction = '';
+    var isWin = false;
+    var hintTextStr = '';
+
+    if (value === target) {
+      direction = 'correct';
+      isWin = true;
+    } else if (value > target) {
+      direction = 'high';
+    } else {
+      direction = 'low';
+    }
+
+    // 从语录库随机抽取
+    hintTextStr = getQuote(direction);
+
+    // 记录猜测
+    guesses.push({ value: value, direction: direction, hint: hintTextStr });
+
+    // 显示提示
+    if (isWin) {
+      setHint(hintTextStr, 'win');
+    } else if (direction === 'high') {
+      setHint(hintTextStr, 'high');
+    } else {
+      setHint(hintTextStr, 'low');
+    }
+
+    // 更新 UI
+    updateGuessCount();
+    updateHistory();
+
+    // 弹窗 + 特效
+    if (isWin) {
+      gameOver = true;
+      guessInput.disabled = true;
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.4';
+      submitBtn.style.cursor = 'not-allowed';
+
+      showPopup('🎉', hintTextStr, 3000, true);
+      spawnConfetti();
+
+      if (bestScore === 0 || guesses.length < bestScore) {
+        saveBestScore(guesses.length);
+      }
+    } else {
+      var emoji = direction === 'high' ? '😂' : '🤔';
+      showPopup(emoji, hintTextStr, 2000, false);
+    }
+
+    // 清空输入框并聚焦
+    if (!isWin) {
+      guessInput.value = '';
+      guessInput.focus();
+    }
+  }
+
+  function shakeInput() {
+    guessInput.style.animation = 'none';
+    guessInput.offsetHeight;
+    guessInput.style.animation = 'shake 0.4s ease';
+    guessInput.value = '';
+    guessInput.focus();
+  }
+
+  function resetGame() {
+    target = randomNumber();
+    guesses = [];
+    gameOver = false;
+
+    guessInput.disabled = false;
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = '';
+    submitBtn.style.cursor = '';
+    guessInput.value = '';
+    guessInput.focus();
+
+    setHint('输入一个 1~100 的数字，开始游戏吧！', '');
+    updateGuessCount();
+    updateHistory();
+  }
+
+  // ============ 事件绑定 ============
+  submitBtn.addEventListener('click', makeGuess);
+
+  guessInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') makeGuess();
+  });
+
+  resetBtn.addEventListener('click', function() {
+    if (gameOver || guesses.length === 0 || confirm('确定要重开一局吗？当前进度会丢失哦！')) {
+      resetGame();
+    }
+  });
+
+  // 主题切换
+  themeSelect.addEventListener('change', function() {
+    applyTheme(themeSelect.value);
+  });
+
+  // 语气切换
+  toneSelect.addEventListener('change', function() {
+    currentTone = toneSelect.value;
+    saveTone(currentTone);
+    var toneNames = { roast: '毒舌吐槽', gentle: '温柔鼓励', cold: '高冷学霸', drama: '戏精夸张' };
+    setHint('彬彬语气已切换为：' + (toneNames[currentTone] || currentTone) + '~', 'low');
+  });
+
+  // 点击遮罩关闭弹窗
+  overlay.addEventListener('click', function() {
+    popup.classList.remove('show');
+    overlay.classList.remove('show');
+  });
+
+  // ============ 摇动动画注入 ============
+  var shakeStyle = document.createElement('style');
+  shakeStyle.textContent =
+    '@keyframes shake {' +
+    '  0%, 100% { transform: translateX(0); }' +
+    '  25% { transform: translateX(-8px); }' +
+    '  50% { transform: translateX(8px); }' +
+    '  75% { transform: translateX(-5px); }' +
+    '}';
+  document.head.appendChild(shakeStyle);
+})();
+</script>
+
+</body>
+</html>
